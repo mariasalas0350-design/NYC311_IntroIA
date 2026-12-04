@@ -32,3 +32,7 @@ TEST_SIZE = 0.2
 MLFLOW_TRACKING_URL = "mlruns/"
 #MLFLOW_TRACKING_URL = "http://mlflow.vanotole-lab.com"
 MLFLOW_EXPERIMENT_NAME = "housing_ml"
+
+
+# SELECCIÓN
+PRIMARY_METRIC = "f1_macro"   # definida antes de comparar los modelos
