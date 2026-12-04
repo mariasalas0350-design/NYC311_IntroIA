@@ -7,6 +7,7 @@
 from src.io import Dataset
 from src.evaluation import ModelEvaluation
 from src.preprocessor import build_preprocessor
+from sklearn.base import clone
 
 from sklearn.pipeline import Pipeline
 from sklearn.dummy import DummyClassifier
@@ -107,7 +108,7 @@ def train():
 
             if score > best_score:
                 best_score = score
-                best_model = pipeline
+                best_model = clone(pipeline)
                 best_name = name
                 best_params = params
 
