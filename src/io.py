@@ -93,3 +93,13 @@ class Dataset:
         y = df[TARGET]
 
         return X, y
+
+    def load_all(self):
+        """Devuelve (df, X, y). df conserva created_date y closed_date para hacer los cortes."""
+
+        df = self.load_df_target()
+
+        X = df[NUM_FEATURES + CAT_FEATURES]
+        y = df[TARGET]
+
+        return df, X, y

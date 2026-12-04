@@ -26,4 +26,6 @@ def make_target(
     df_filtered["hour"] = df_filtered["created_date"].dt.hour
     df_filtered["weekday"] = df_filtered["created_date"].dt.day_name()
 
+    df_filtered = df_filtered.sort_values(["created_date", "unique_key"]).reset_index(drop=True)
+
     return df_filtered

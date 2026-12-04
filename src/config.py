@@ -28,7 +28,17 @@ TARGET = "P_24h"
 # SPLIT
 TEST_SIZE = 0.2
 
+# SPLIT TEMPORAL (en días)
+TEST_DAYS = 5      # último bloque de días reservado para la prueba final
+N_SPLITS = 3       # número de cortes de entrenamiento/validación
+VAL_DAYS = 4       # días de cada bloque de validación
+GAP_DAYS = 1       # días de separación entre entrenamiento y validación (horizonte de 24 h)
+
 ## MLFLOW (Model Versioning)
 MLFLOW_TRACKING_URL = "mlruns/"
 #MLFLOW_TRACKING_URL = "http://mlflow.vanotole-lab.com"
 MLFLOW_EXPERIMENT_NAME = "housing_ml"
+
+
+# SELECCIÓN
+PRIMARY_METRIC = "f1_macro"   # definida antes de comparar los modelos
