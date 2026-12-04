@@ -6,39 +6,72 @@
 
 from src.io import Dataset
 from src.evaluation import ModelEvaluation
-
-# Modelos
 from src.preprocessor import build_preprocessor
+
 from sklearn.pipeline import Pipeline
+from sklearn.dummy import DummyClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.tree import DecisionTreeRegressor
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.svm import SVR
-from sklearn.neighbors import KNeighborsRegressor
-from sklearn.neural_network import MLPRegressor
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.svm import SVC
+from sklearn.neighbors import KNeighborsClassifier
+
+
+def get_models(seed=43):
+
+    models = {
+        "Baseline": (
+            DummyClassifier(strategy="most_frequent"),
+            {}
+        ),
+
+        "Regresion logistica": (
+            LogisticRegression(max_iter=1000, random_state=seed),
+            {
+                "model__C": [0.1, 1, 10]
+            }
+        ),
+
+        "Bosque aleatorio": (
+            RandomForestClassifier(random_state=seed, n_jobs=-1),
+            {
+                "model__n_estimators": [50, 100],
+                "model__max_depth": [10, 20]
+            }
+        ),
+
+        "SVM": (
+            SVC(kernel="rbf"),
+            {
+                "model__C": [0.1, 1]
+            }
+        ),
+
+        "KNN": (
+            KNeighborsClassifier(n_jobs=-1),
+            {
+                "model__n_neighbors": [3, 5, 9]
+            }
+        )
+    }
+
+    return models
 
 
 def train():
 
-    # Importacion y preprocesamiento datos
     data = Dataset(seed=43, num_samples=None)
     X, y = data.load_xy()
 
-    # Model pipeline (preprocessing + model, Linear Regression)
     pipeline_lr = Pipeline(
         [
             ("preprocessor", build_preprocessor()),
-            ("model", LogisticRegression(max_iter=1000,
-                                         tol=0.0001,
-                                         solver='lbfgs'))
+            ("model", LogisticRegression(max_iter=1000))
         ]
     )
 
-    # Entrenamiento y métricas
     ev = ModelEvaluation(X=X, y=y)
     ev.evaluate_model(model=pipeline_lr)
 
-#    return
 
 if __name__ == "__main__":
     train()
