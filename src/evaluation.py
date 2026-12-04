@@ -1,60 +1,92 @@
-# DEL REPOSITORIO DEL MAESTRO, ESTO LO VAMOS A MODIFICAR DESPUÉS.
-
 
 import pandas as pd
-import numpy as np
 
-# Scikit-learn
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix, roc_curve, roc_auc_score
+from sklearn.base import clone
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix
+)
 
-# modules
-from src.config import SEED, TEST_SIZE
 
 class ModelEvaluation:
-    """
-    Argumentos:
-        X - Matriz de características (variables, columnas)
-        y - Vector target
-        test_size - Tamaño de datos de validacion
-        shuffle - mezclar datos antes de split
-        seed - semilla aleatoria
-    """
 
-    def __init__(self, X: pd.DataFrame, y: pd.Series, test_size: float = TEST_SIZE, shuffle: bool = True, seed:int = SEED):
+    def __init__(self, X: pd.DataFrame, y: pd.Series, cv_splits):
+        self.X = X
+        self.y = y
+        self.cv_splits = cv_splits
 
-        self.X_train, self.X_valid, self.y_train, self.y_valid = train_test_split(
-            X,
-            y,
-            test_size=test_size,
-            shuffle=shuffle,
-            random_state=seed
-        )
+    def calculate_metrics(self, y_true, y_pred):
+
+        return {
+            "accuracy": accuracy_score(y_true, y_pred),
+            "precision": precision_score(
+                y_true, y_pred, zero_division=0
+            ),
+            "recall": recall_score(
+                y_true, y_pred, zero_division=0
+            ),
+            "f1": f1_score(
+                y_true, y_pred, zero_division=0
+            ),
+            "f1_macro": f1_score(
+                y_true, y_pred, average="macro",
+                labels=[0, 1], zero_division=0
+            )
+        }
 
     def evaluate_model(self, model):
-        """
-        Argumentos:
-            model - Pipeline (sklearn)
-        """
 
-        model_type = type(model.named_steps["model"]).__name__
-        print(f"Model Type: {model_type}")
+        results = []
 
-        # Entrenamiento (con datos de entrenamiento, X_train, y_train)
-        model.fit(self.X_train, self.y_train)
+        for fold, (train_idx, val_idx) in enumerate(
+            self.cv_splits, start=1
+        ):
 
-        # Predicciones (con datos de validacion, X_valid)
-        y_pred = model.predict(self.X_valid)
+            X_train = self.X.iloc[train_idx]
+            y_train = self.y.iloc[train_idx]
 
-        # Evaluacion (métricas)
-        accuracy = accuracy_score(y_pred=y_pred, y_true=self.y_valid)
-        precision = precision_score(y_pred=y_pred, y_true=self.y_valid)
-        recall = recall_score(y_pred=y_pred, y_true=self.y_valid)
-        f1 = f1_score(y_pred=y_pred, y_true=self.y_valid)
+            X_val = self.X.iloc[val_idx]
+            y_val = self.y.iloc[val_idx]
 
-        print(f"Accuracy: {accuracy:.2f}")
-        print(f"Precision: {precision:.2f}")
-        print(f"Recall: {recall:.2f}")
-        print(f"F1: {f1:.2f}")
+            pipeline = clone(model)
 
-        
+            pipeline.fit(X_train, y_train)
+            y_pred = pipeline.predict(X_val)
+
+            metrics = self.calculate_metrics(y_val, y_pred)
+            metrics["fold"] = fold
+
+            results.append(metrics)
+
+            print(
+                f"Corte {fold} - "
+                f"F1 macro: {metrics['f1_macro']:.4f}"
+            )
+
+        return pd.DataFrame(results)
+
+    def evaluate_final(self, model, final_split):
+
+        train_idx, test_idx = final_split
+
+        X_train = self.X.iloc[train_idx]
+        y_train = self.y.iloc[train_idx]
+
+        X_test = self.X.iloc[test_idx]
+        y_test = self.y.iloc[test_idx]
+
+        pipeline = clone(model)
+
+        pipeline.fit(X_train, y_train)
+        y_pred = pipeline.predict(X_test)
+
+        metrics = self.calculate_metrics(y_test, y_pred)
+
+        matrix = confusion_matrix(
+            y_test, y_pred, labels=[0, 1]
+        )
+
+        return metrics, matrix
